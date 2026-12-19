@@ -5,6 +5,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py digits.py ./
 COPY templates/ templates/
+COPY static/ static/
 COPY models/ models/
 RUN python -c "from digits import load_model; load_model()"
 USER 10001

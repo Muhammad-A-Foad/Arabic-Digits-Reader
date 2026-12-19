@@ -3,45 +3,82 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Arabic Digit Reader</title>
-  <style>
-    * { box-sizing: border-box }
-    body { margin: 0; background: #f5f4ed; color: #17364a; font: 16px/1.5 system-ui, sans-serif }
-    main { width: min(94%, 580px); margin: 8vh auto; padding: 18px }
-    small { color: #07695d; font-weight: 700; letter-spacing: .12em }
-    h1 { font-size: clamp(30px, 6vw, 46px); letter-spacing: -.05em; margin: 12px 0 0 }
-    p { margin: 8px 0 22px }
-    form, section { background: white; border: 1px solid #dadfdc; border-radius: 18px; padding: 24px }
-    label { display: block; font-weight: 600 }
-    input { width: 100%; padding: 20px 10px; margin: 12px 0; border: 1px dashed #7daaa0; border-radius: 10px }
-    input::file-selector-button { background: #dcf4ec; border: 0; border-radius: 6px; padding: 10px; cursor: pointer }
-    button { font: inherit; font-weight: bold; color: white; width: 100%; background: #06695d; border: 0; border-radius: 10px; padding: 12px; cursor: pointer }
-    button:hover { background: #064d46 }
-    section { display: flex; align-items: center; justify-content: space-around; text-align: center; margin-top: 16px }
-    img { width: 43%; max-height: 170px; object-fit: contain }
-    strong { display: block; font-size: 64px; line-height: 1.25 }
-    [role=alert] { color: #982b13 }
-  </style>
+  <title>Raqam · Arabic Digit Reader</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/reader.js"></script>
 </head>
 <body>
-  <main>
-    <small>CSAI 253 &nbsp; / &nbsp; MACHINE LEARNING</small>
-    <h1>Arabic Digit Reader</h1>
-    <p>Upload one handwritten digit (٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩). Use a plain background with clear, even lighting.</p>
-    <form method="post" enctype="multipart/form-data">
-      <label for="image">Digit photo · PNG or JPG · up to 8 MB</label>
-      <input id="image" name="image" type="file" accept="image/jpeg,image/png" required>
-      <button>Read digit</button>
-    </form>
-    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-    {% if preview %}
-    <section>
-      <img alt="Uploaded digit" src="data:image/png;base64,{{ preview }}">
-      <div>Prediction<strong>{{ arabic }}</strong>Class {{ number }}
-        {% if confidence is not none %}<br>Confidence: {{ '%.1f'|format(confidence * 100) }}%{% endif %}
-      </div>
+  {% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="#{{ name }}"/></svg>{% endmacro %}
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="lens" viewBox="0 0 24 24"><path d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3"/><circle cx="12" cy="12" r="4"/></symbol>
+    <symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4q1 0 1 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.3Q12 12 12 14m0 3h.01"/></symbol>
+    <symbol id="again" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></symbol>
+  </svg>
+  <header><div class="wrap bar">
+    <a class="brand" href="/"><span>{{ icon('lens') }}</span>Raqam</a>
+    <button class="plain" id="tips">{{ icon('help') }} Scan tips</button>
+  </div></header>
+  <main class="wrap">
+    <h1>Arabic digit reader<span>.</span></h1>
+    <p>Scan or upload a single handwritten Eastern Arabic digit.</p>
+    <div class="workspace">
+      <form method="post" enctype="multipart/form-data" id="reader">
+        <div class="heading"><h2>Input</h2><span class="tag">01 / SOURCE</span></div>
+        <div id="drop">
+          {% if preview %}
+            <img class="original" src="data:image/png;base64,{{ preview }}" alt="Uploaded digit">
+          {% else %}
+            <svg class="paper" viewBox="0 0 170 128" aria-hidden="true">
+              <rect x="39" y="18" width="86" height="99" rx="8" fill="#ffb483" transform="rotate(-13 82 66)"/>
+              <g transform="rotate(8 85 64)"><rect x="45" y="11" width="87" height="102" rx="7" fill="white" stroke="#d5d2ca"/>
+                <path d="M46 34H131M46 51H131M46 68H131M46 85H131M46 102H131" stroke="#d9e3ea"/>
+                <path d="M68 45Q79 67 86 90M70 48Q92 57 89 37Q100 56 106 31" fill="none" stroke="#222524" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+              </g><path d="M21 34V18H37M133 18H149V34M149 94V110H133M37 110H21V94" fill="none" stroke="#ef6028" stroke-width="3"/>
+            </svg>
+            <b>Drop your image here</b><span>JPG or PNG · Up to 8 MB</span>
+          {% endif %}
+        </div>
+        <input hidden type="file" name="image" id="file" accept="image/png,image/jpeg">
+        <input hidden type="file" id="native" accept="image/*" capture="environment">
+        <div class="actions">
+          <button type="button" class="primary" id="open">{{ icon('camera') }} Scan paper</button>
+          <button type="button" id="upload-file">{{ icon('upload') }} Upload image</button>
+        </div>
+        <div id="message" role="alert">{{ error or '' }}</div>
+      </form>
+      <section class="result" aria-live="polite" id="result">
+        <div class="heading"><h2>Prediction</h2><span class="status">{{ 'Complete' if preview else 'Ready' }}</span></div>
+        <div class="answer">
+          {% if preview %}
+            <strong>{{ arabic }}</strong><b>Class {{ number }}</b>
+            {% if confidence is not none %}<span>Confidence: {{ '%.1f'|format(confidence * 100) }}%</span>{% endif %}
+          {% else %}
+            <div class="target">{{ icon('lens') }}</div>
+            <b>Waiting for a digit</b><span>Your prediction will appear here.</span>
+          {% endif %}
+        </div>
+        <div class="model">SVM · RBF kernel {% if preview %}<a href="/">{{ icon('again') }} Reset</a>{% else %}<span>10 classes</span>{% endif %}</div>
+      </section>
+    </div>
+    <section class="samples">
+      <h2>Try a sample</h2><p>Choose a handwritten digit to run it through the model.</p>
+      <div class="digits">{% for i in range(10) %}<button aria-label="Try digit {{ i }}" data-digit="{{ i }}"><img src="/static/samples/{{ i }}.png" alt=""></button>{% endfor %}</div>
     </section>
-    {% endif %}
+    <footer>CSAI 253 · Machine Learning <span>Samples: <a href="https://www.kaggle.com/datasets/mloey1/ahdd1">AHDD</a></span></footer>
   </main>
+  <dialog id="scanner" aria-labelledby="scan-title">
+    <div class="heading"><h2 id="scan-title">Scan paper</h2><button class="plain" aria-label="Close camera" id="close">✕</button></div>
+    <div id="view"><video muted autoplay playsinline></video><div id="frame"></div></div>
+    <p id="hint" role="status">Waiting for camera permission…</p>
+    <button class="primary" id="capture" disabled>{{ icon('camera') }} Capture digit</button>
+    <button id="fallback">Take or choose a photo</button>
+  </dialog>
+  <dialog id="guide" aria-labelledby="tips-title">
+    <h2 id="tips-title">For a clearer scan</h2>
+    <ol><li>Write one digit in dark ink on plain white paper.</li><li>Use even light and hold your camera parallel to the page.</li><li>Fill the square with one digit. Leave a small margin around the ink.</li><li>For uploads, use a photo of just that digit, not the whole sheet.</li></ol>
+    <form method="dialog"><button class="primary">Got it</button></form>
+  </dialog>
 </body>
 </html>

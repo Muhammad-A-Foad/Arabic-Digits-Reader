@@ -28,6 +28,8 @@ docker run --rm -p 127.0.0.1:3501:8000 arabic-digits
 2. Select **Dockerfile**, path `Dockerfile`, build context `.` (repository root). Deploy.
 3. Point the domain's DNS at the VPS. In Domains, route `/` to container port **8000** over HTTP. Enable HTTPS at Dokploy. Check `/health` returns `ok` and upload a photo.
 
+For live camera access, open the HTTPS domain on your phone (localhost also works on the same computer). Allow camera access, frame just one digit inside the square and tap Capture. Only the framed square is submitted. If live access is unavailable, use the phone photo picker or upload a tightly framed picture. The model reads one digit per image, not entire sheets.
+
 The container uses Gunicorn and the checked-in `models/` files. No persistent volume is required. After retraining, publish the new model files together with `selected.txt` and redeploy.
 
 ## Follow the machine learning steps
