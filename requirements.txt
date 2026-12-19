@@ -1,0 +1,7 @@
+Flask==3.1.2
+gunicorn==27.0.1
+numpy==2.2.6
+scipy==1.18.1
+scikit-learn==1.7.2
+joblib==1.5.2
+Pillow==11.3.0

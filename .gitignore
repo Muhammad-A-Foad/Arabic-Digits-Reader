@@ -1,0 +1,10 @@
+.env*
+!.env.example
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+*.zip
+external_test/images/*
+!external_test/images/.gitkeep
+external_test/labels.csv
+results/external*

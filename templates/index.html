@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arabic Digit Reader</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #f5f4ed; color: #17364a; font: 16px/1.5 system-ui, sans-serif }
+    main { width: min(94%, 580px); margin: 8vh auto; padding: 18px }
+    small { color: #07695d; font-weight: 700; letter-spacing: .12em }
+    h1 { font-size: clamp(30px, 6vw, 46px); letter-spacing: -.05em; margin: 12px 0 0 }
+    p { margin: 8px 0 22px }
+    form, section { background: white; border: 1px solid #dadfdc; border-radius: 18px; padding: 24px }
+    label { display: block; font-weight: 600 }
+    input { width: 100%; padding: 20px 10px; margin: 12px 0; border: 1px dashed #7daaa0; border-radius: 10px }
+    input::file-selector-button { background: #dcf4ec; border: 0; border-radius: 6px; padding: 10px; cursor: pointer }
+    button { font: inherit; font-weight: bold; color: white; width: 100%; background: #06695d; border: 0; border-radius: 10px; padding: 12px; cursor: pointer }
+    button:hover { background: #064d46 }
+    section { display: flex; align-items: center; justify-content: space-around; text-align: center; margin-top: 16px }
+    img { width: 43%; max-height: 170px; object-fit: contain }
+    strong { display: block; font-size: 64px; line-height: 1.25 }
+    [role=alert] { color: #982b13 }
+  </style>
+</head>
+<body>
+  <main>
+    <small>CSAI 253 &nbsp; / &nbsp; MACHINE LEARNING</small>
+    <h1>Arabic Digit Reader</h1>
+    <p>Upload one handwritten digit (٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩). Use a plain background with clear, even lighting.</p>
+    <form method="post" enctype="multipart/form-data">
+      <label for="image">Digit photo · PNG or JPG · up to 8 MB</label>
+      <input id="image" name="image" type="file" accept="image/jpeg,image/png" required>
+      <button>Read digit</button>
+    </form>
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    {% if preview %}
+    <section>
+      <img alt="Uploaded digit" src="data:image/png;base64,{{ preview }}">
+      <div>Prediction<strong>{{ arabic }}</strong>Class {{ number }}
+        {% if confidence is not none %}<br>Confidence: {{ '%.1f'|format(confidence * 100) }}%{% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>
