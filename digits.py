@@ -76,13 +76,21 @@ def prepare(image, cutoff=75):
     return np.array(canvas, dtype='float32').flatten() / 255
 
 
-def load_model():
-    name = (MODELS / 'selected.txt').read_text().strip()
+MODEL_NAMES = {'svm': 'SVM (RBF)', 'ann': 'Neural network (ANN)', 'logistic': 'Logistic regression'}
+DEFAULT_MODEL = (MODELS / 'selected.txt').read_text().strip()
+
+
+def load_model(name=DEFAULT_MODEL):
+    if name not in MODEL_NAMES:
+        raise ValueError('Unknown classifier.')
     return joblib.load(MODELS / (name + '.joblib'))
 
 
 def predict_digit(model, image):
-    features = prepare(image)
+    return predict_features(model, prepare(image))
+
+
+def predict_features(model, features):
     number = int(model.predict([features])[0])
     confidence = None
     if hasattr(model, 'predict_proba'):
