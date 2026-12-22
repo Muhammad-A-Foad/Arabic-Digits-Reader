@@ -6,6 +6,12 @@
   <title>Raqam · Arabic Digit Reader</title>
   <link rel="stylesheet" href="/static/style.css">
   <script defer src="/static/reader.js"></script>
+<style>
+.classifier {display:flex;gap:12px;align-items:center;margin-top:18px;font-size:14px}
+.classifier select {min-width:0;flex:1;padding:11px;border:1px solid #737a76;border-radius:10px;background:#303733;color:white;font:inherit}
+.classifier select:focus-visible {outline:3px solid #ff955f}
+[data-prediction] > * {display:block}
+</style>
 </head>
 <body>
   {% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="#{{ name }}"/></svg>{% endmacro %}
@@ -50,16 +56,27 @@
       </form>
       <section class="result" aria-live="polite" id="result">
         <div class="heading"><h2>Prediction</h2><span class="status">{{ 'Complete' if preview else 'Ready' }}</span></div>
+        <label class="classifier">Model
+          <select id="classifier">
+            {% for key, title in choices.items() %}
+            <option value="{{ key }}" {% if selected == key %}selected{% endif %}>{{ title }}</option>
+            {% endfor %}
+          </select>
+        </label>
         <div class="answer">
           {% if preview %}
+            {% for key, (number, arabic, confidence) in predictions.items() %}
+            <div data-prediction="{{ key }}" {% if key != selected %}hidden{% endif %}>
             <strong>{{ arabic }}</strong><b>Class {{ number }}</b>
             {% if confidence is not none %}<span>Confidence: {{ '%.1f'|format(confidence * 100) }}%</span>{% endif %}
+            </div>
+            {% endfor %}
           {% else %}
             <div class="target">{{ icon('lens') }}</div>
             <b>Waiting for a digit</b><span>Your prediction will appear here.</span>
           {% endif %}
         </div>
-        <div class="model">SVM · RBF kernel {% if preview %}<a href="/">{{ icon('again') }} Reset</a>{% else %}<span>10 classes</span>{% endif %}</div>
+        <div class="model"><span id="model-title">{{ choices[selected] }}</span> {% if preview %}<a href="/">{{ icon('again') }} Reset</a>{% else %}<span>10 classes</span>{% endif %}</div>
       </section>
     </div>
     <section class="samples">
@@ -80,5 +97,17 @@
     <ol><li>Write one digit in dark ink on plain white paper.</li><li>Use even light and hold your camera parallel to the page.</li><li>Fill the square with one digit. Leave a small margin around the ink.</li><li>For uploads, use a photo of just that digit, not the whole sheet.</li></ol>
     <form method="dialog"><button class="primary">Got it</button></form>
   </dialog>
+<script>
+const classifier = document.getElementById('classifier');
+function switchModel() {
+  document.getElementById('reader').action = '/?model=' + encodeURIComponent(classifier.value);
+  document.getElementById('model-title').textContent = classifier.selectedOptions[0].textContent;
+  for (const result of document.querySelectorAll('[data-prediction]')) {
+    result.hidden = result.dataset.prediction !== classifier.value;
+  }
+}
+classifier.addEventListener('change', switchModel);
+switchModel();
+</script>
 </body>
 </html>
