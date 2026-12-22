@@ -4,11 +4,17 @@ from io import BytesIO
 from flask import Flask, render_template, request
 from PIL import Image, ImageOps
 
-from digits import load_model, predict_digit
+from digits import DEFAULT_MODEL, MODEL_NAMES, load_model, prepare, predict_features
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 8 * 1024 * 1024
-model = load_model()
+models = {name: load_model(name) for name in MODEL_NAMES}
+
+
+@app.context_processor
+def selector():
+    selected = request.args.get('model', DEFAULT_MODEL)
+    return dict(choices=MODEL_NAMES, selected=selected if selected in models else DEFAULT_MODEL)
 
 
 @app.get('/health')
@@ -42,7 +48,8 @@ def home():
         return render_template('index.html', error='Could not read this PNG or JPG.'), 400
 
     try:
-        number, arabic, confidence = predict_digit(model, photo)
+        features = prepare(photo)
+        predictions = {key: predict_features(model, features) for key, model in models.items()}
     except ValueError as error:
         return render_template('index.html', error=str(error)), 400
 
@@ -51,7 +58,8 @@ def home():
     preview = BytesIO()
     photo.save(preview, format='PNG')
     return render_template('index.html', preview=b64encode(preview.getvalue()).decode(),
-                           number=number, arabic=arabic, confidence=confidence)
+                           predictions=predictions, number=predictions[DEFAULT_MODEL][0],
+                           arabic=predictions[DEFAULT_MODEL][1], confidence=predictions[DEFAULT_MODEL][2])
 
 
 if __name__ == '__main__':
